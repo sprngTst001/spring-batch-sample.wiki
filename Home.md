@@ -112,12 +112,25 @@ PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" sprin
 - [使用するDBの変更(組込み⇒ローカル)](https://github.com/thayashi131050/spring-batch-sample/pull/4/commits/b1fdacbe7880cb405caf9936a405f23383ba8af2)
 
 ### 手順
-- プロパティファイルにDBの接続情報を追記
+- postgresへの接続情報を読み込ませるために、プロパティファイルにDBの接続情報を追記する。
   - src/main/resources/application.properties
-- SQLをPostgreSQL用に書き換え
-  - src/main/resources/schema-all.sql 
-- POMにPostgreSQLの依存関係を追記
+  ```
+  spring.datasource.driver-class-name=org.postgresql.Driver
+  spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
+  spring.datasource.username=postgres
+  spring.datasource.password=postgres
+  ```
+
+- postgres側がSQLを解釈できるように、PostgreSQL用の構文に書き換える。  
+  - src/main/resources/schema-all.sql
+
+- 起動時にschema-all.sqlを自動実行させるためプロパティファイルに以下を加える。
+  - src/main/resources/application.properties  
+`spring.datasource.initialization-mode=always`
+
+- POMにPostgreSQLの依存関係を追記する。
   - pom.xml
+  hsqldbからpostgresqlに変更。
 
 ## 読み込み元にローカルDBを使用する
 - [入力の変更(ファイル⇒DB)](https://github.com/thayashi131050/spring-batch-sample/pull/10/commits/575731e9201e20bef411a2e90ad6e69a715765c0)
