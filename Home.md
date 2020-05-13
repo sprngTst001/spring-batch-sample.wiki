@@ -108,7 +108,8 @@ PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" sprin
 - [Spring Boot - Working with SQL Databases](https://docs.spring.io/spring-boot/docs/2.2.6.RELEASE/reference/htmlsingle/#boot-features-sql)
 - [Spring Boot - Application Properties#Data Properties](https://docs.spring.io/spring-boot/docs/2.2.6.RELEASE/reference/html/appendix-application-properties.html#data-properties)
 
-## 書き込み先にローカルDBを使用する
+## 書き込み先にローカルDBを使用する  
+書き込み先DBにpostgresを指定して、テーブルに書き込む。
 - [使用するDBの変更(組込み⇒ローカル)](https://github.com/thayashi131050/spring-batch-sample/pull/4/commits/b1fdacbe7880cb405caf9936a405f23383ba8af2)
 
 ### 手順
@@ -126,27 +127,51 @@ PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" sprin
 
 - 起動時にschema-all.sqlを自動実行させるためプロパティファイルに以下を加える。
   - src/main/resources/application.properties  
-`spring.datasource.initialization-mode=always`
+```
+SQLファイルを利用したデータベース初期化を行うかどうかの設定。alwaysを設定することで起動時に初期化する。
+spring.datasource.initialization-mode=always
+```
 
 - POMにPostgreSQLの依存関係を追記する。
   - pom.xml
   hsqldbからpostgresqlに変更。
 
-## 読み込み元にローカルDBを使用する
+## 読み込み元にローカルDBを使用する  
+  読み込み元をcsvファイルからDBに変更する。加えて、DBから読み込んだ2つの文字列を結合して別のテーブルに書き込む。
 - [入力の変更(ファイル⇒DB)](https://github.com/thayashi131050/spring-batch-sample/pull/10/commits/575731e9201e20bef411a2e90ad6e69a715765c0)
 
 ### 手順
-- inputをcsvからDBへ変更
-  - src/main/java/com/example/batchprocessing/BatchConfiguration.java
-- PersonMapperの追加
-  - src/main/java/com/example/batchprocessing/PersonMapper.java
-- input用tableへのinsert文を追加 / output用tableのcreate文を追加
+- 入力情報をcsvファイルからDBへ変更する  
+  - バッチの読込みプロセスにあたるメソッドを、FlatFileItemReaderから[JdbcCursorItemReader](https://kagamihoge.hatenablog.com/entry/2019/03/17/183628)に変更して、DBからレコードを取得するように変更する。
+    - src/main/java/com/example/batchprocessing/BatchConfiguration.java
+```
+    public JdbcCursorItemReader<Person> reader() {
+
+        return new JdbcCursorItemReaderBuilder<Person>()
+        .dataSource(dataSource)
+        .name("jdbcCursorItemReader")
+        .sql("select first_name, last_name from peopleInput")
+        .rowMapper(new PersonMapper())
+        .build();
+    }
+```
+  - JdbcCursorItemReaderにてDBから取得するレコードのMapperが必要になるので、PersonMapperクラスを追加する
+    - src/main/java/com/example/batchprocessing/PersonMapper.java
+
+- 確認用に起動時に読み込みtableへレコードを追加、出力tableを作成を行う
   - src/main/resources/schema-all.sql
-- PersonクラスにFullNameを取得する処理を追加
-  - src/main/java/com/example/batchprocessing/Person.java
-- ログ出力処理を修正。
-  - src/main/java/com/example/batchprocessing/JobCompletionNotificationListener.java
-  - src/main/java/com/example/batchprocessing/PersonItemProcessor.java
+
+- firstName, lastNameからfullNameを取得する処理を追加する。
+  - PersonクラスにfullNameを取得する処理を追加する。
+    - src/main/java/com/example/batchprocessing/Person.java
+```
+	public String getFullName() {
+		return this.firstName + this.lastName;
+	}
+```
+  - fullNameの追加によりログ出力処理を修正。
+    - src/main/java/com/example/batchprocessing/JobCompletionNotificationListener.java
+    - src/main/java/com/example/batchprocessing/PersonItemProcessor.java
 
 # Spring Batch で O/Rマッパー(MyBatis)を使う
 - 執筆予定
